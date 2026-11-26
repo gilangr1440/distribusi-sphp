@@ -874,7 +874,7 @@
         </div>
 
         <!-- Tabs, Search, and Data Table/List -->
-        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <div id="data-list-card" class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
           <div class="p-4 sm:p-5 border-b border-slate-200 space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <!-- Segmented Tabs -->
@@ -904,7 +904,7 @@
                   id="search-input"
                   type="text"
                   placeholder="Cari No. KK, Nama, RT/RW..."
-                  oninput="renderDataView()"
+                  oninput="handleSearchInput()"
                   class="w-full min-h-[42px] pl-9 pr-3 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C8102E]/25 focus:border-[#C8102E]"
                 />
               </div>
@@ -949,6 +949,28 @@
               <thead id="desktop-table-head" class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600"></thead>
               <tbody id="desktop-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
             </table>
+          </div>
+
+          <!-- Pagination Bar -->
+          <div id="data-pagination-bar" class="hidden px-4 py-3.5 sm:px-5 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 text-xs text-slate-600">
+              <span id="pagination-summary" class="tabular-nums font-medium">Menampilkan 0 data</span>
+              <div class="inline-flex items-center gap-1.5">
+                <label for="page-size-select" class="text-slate-500">Baris:</label>
+                <select
+                  id="page-size-select"
+                  onchange="changePageSize(this.value)"
+                  class="min-h-[34px] px-2 text-xs font-semibold bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#C8102E]/25 focus:border-[#C8102E] tabular-nums"
+                >
+                  <option value="10" selected>10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="pagination-controls" class="flex flex-wrap items-center justify-center gap-1.5"></div>
           </div>
         </div>
       </section>
@@ -1404,6 +1426,8 @@
       selectedPeriod: getCurrentYearMonth(),
       activeTab: "history", // 'history' | 'recap'
       recapFilter: "all",   // 'all' | 'available' | 'exhausted'
+      currentPage: 1,
+      pageSize: 10,
       isLoadingTx: false,
       isSubmitting: false,
       isCheckingQuota: false,
@@ -2365,6 +2389,7 @@
       if (loading) {
         loadingEl.classList.remove("hidden");
         document.getElementById("data-empty").classList.add("hidden");
+        document.getElementById("data-pagination-bar")?.classList.add("hidden");
         document.getElementById("mobile-data-list").innerHTML = "";
         document.getElementById("desktop-table-body").innerHTML = "";
         if (refreshIcon) refreshIcon.classList.add("animate-spin");
@@ -2429,6 +2454,7 @@
         const periodChanged = newPeriod !== appState.selectedPeriod;
         if (periodChanged) {
           appState.selectedPeriod = newPeriod;
+          appState.currentPage = 1;
           document.getElementById("period-select").value = newPeriod;
           renderSummaryAndData();
         }
@@ -2444,6 +2470,7 @@
       const val = document.getElementById("period-select").value;
       if (!val) return;
       appState.selectedPeriod = val;
+      appState.currentPage = 1;
 
       // Sinkronkan tanggal pembelian agar masuk dalam periode bulan yang dipilih
       const dateInput = document.getElementById("tanggalPembelian");
@@ -3045,26 +3072,38 @@
       // Petakan link foto KK terbaru dari seluruh transaksi agar tetap konsisten per No. KK
       const photoByKK = new Map();
       appState.transactions.forEach((tx) => {
-        if (tx.noKK && tx.linkFotoKK) {
-          photoByKK.set(tx.noKK, tx.linkFotoKK);
+        const cleanKK = String(tx.noKK || "").trim();
+        if (cleanKK && tx.linkFotoKK) {
+          photoByKK.set(cleanKK, tx.linkFotoKK);
         }
       });
 
       periodTx.forEach((tx) => {
-        if (!map.has(tx.noKK)) {
-          map.set(tx.noKK, {
-            noKK: tx.noKK,
-            nama: tx.nama,
+        const cleanKK = String(tx.noKK || "").trim();
+        const cleanNama = String(tx.nama || "").trim();
+        const groupKey = cleanKK || cleanNama.toUpperCase() || tx.clientKey;
+
+        if (!map.has(groupKey)) {
+          map.set(groupKey, {
+            noKK: cleanKK,
+            nama: cleanNama || "Tanpa Nama",
             rtRw: tx.rtRw,
             terpakai: 0,
             transaksiCount: 0,
-            linkFotoKK: tx.linkFotoKK || photoByKK.get(tx.noKK) || "",
+            datesSet: new Set(),
+            linkFotoKK: tx.linkFotoKK || photoByKK.get(cleanKK) || "",
           });
         }
-        const entry = map.get(tx.noKK);
-        entry.terpakai += tx.jumlah;
-        entry.transaksiCount += 1;
-        if (tx.nama && tx.nama !== "Tanpa Nama") entry.nama = tx.nama;
+        const entry = map.get(groupKey);
+        entry.terpakai += Number(tx.jumlah) || 0;
+        if ((Number(tx.jumlah) || 0) > 0) {
+          entry.transaksiCount += 1;
+        }
+        const txDate = String(tx.tanggalPembelian || formatDateOnly(tx.timestamp) || "").trim();
+        if (txDate && txDate !== "-") {
+          entry.datesSet.add(txDate);
+        }
+        if (cleanNama && cleanNama !== "Tanpa Nama") entry.nama = cleanNama;
         if (tx.rtRw && tx.rtRw !== "-") entry.rtRw = tx.rtRw;
         if (tx.linkFotoKK) entry.linkFotoKK = tx.linkFotoKK;
       });
@@ -3072,9 +3111,15 @@
       return Array.from(map.values())
         .map((item) => {
           const sisa = Math.max(0, maxKuota - item.terpakai);
-          return { ...item, maxKuota, sisa };
+          const sortedDates = Array.from(item.datesSet).sort();
+          return {
+            ...item,
+            maxKuota,
+            sisa,
+            tanggalGabungan: sortedDates.join(", "),
+          };
         })
-        .sort((a, b) => b.terpakai - a.terpakai);
+        .sort((a, b) => b.terpakai - a.terpakai || a.nama.localeCompare(b.nama, "id"));
     }
 
     function renderSummaryAndData() {
@@ -3099,6 +3144,7 @@
 
     function switchTab(tab) {
       appState.activeTab = tab;
+      appState.currentPage = 1;
       const histBtn = document.getElementById("tab-btn-history");
       const recapBtn = document.getElementById("tab-btn-recap");
       const filterBar = document.getElementById("recap-filter-bar");
@@ -3117,6 +3163,7 @@
 
     function setRecapFilter(filter) {
       appState.recapFilter = filter;
+      appState.currentPage = 1;
       document.querySelectorAll(".recap-filter-btn").forEach((btn) => {
         const active = btn.dataset.recapFilter === filter;
         btn.className = active
@@ -3124,6 +3171,124 @@
           : "recap-filter-btn px-3 min-h-[34px] text-xs font-medium rounded-lg bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors";
       });
       renderDataView();
+    }
+
+    function handleSearchInput() {
+      appState.currentPage = 1;
+      renderDataView();
+    }
+
+    function changePageSize(newSize) {
+      const parsed = parseInt(newSize, 10);
+      appState.pageSize = [10, 25, 50, 100].includes(parsed) ? parsed : 10;
+      appState.currentPage = 1;
+      renderDataView();
+    }
+
+    function goToDataPage(page) {
+      appState.currentPage = Math.max(1, parseInt(page, 10) || 1);
+      renderDataView();
+      document.getElementById("data-list-card")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function buildPaginationPages(currentPage, totalPages) {
+      if (totalPages <= 5) {
+        return Array.from({ length: totalPages }, (_, i) => i + 1);
+      }
+      const pages = [1];
+      if (currentPage > 3) pages.push("...");
+      const start = Math.max(2, currentPage - 1);
+      const end = Math.min(totalPages - 1, currentPage + 1);
+      for (let p = start; p <= end; p++) {
+        pages.push(p);
+      }
+      if (currentPage < totalPages - 2) pages.push("...");
+      pages.push(totalPages);
+      return pages;
+    }
+
+    function renderPaginationBar(totalItems, totalPages, startIdx, endIdx, unitLabel) {
+      const bar = document.getElementById("data-pagination-bar");
+      const summary = document.getElementById("pagination-summary");
+      const controls = document.getElementById("pagination-controls");
+      const sizeSelect = document.getElementById("page-size-select");
+      if (!bar || !summary || !controls) return;
+
+      if (totalItems === 0) {
+        bar.classList.add("hidden");
+        controls.innerHTML = "";
+        return;
+      }
+
+      bar.classList.remove("hidden");
+      if (sizeSelect) sizeSelect.value = String(appState.pageSize);
+      summary.textContent = `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} ${unitLabel}`;
+
+      if (totalPages <= 1) {
+        controls.innerHTML = "";
+        return;
+      }
+
+      const cur = appState.currentPage;
+      const pages = buildPaginationPages(cur, totalPages);
+
+      let html = `
+        <button
+          type="button"
+          onclick="goToDataPage(${cur - 1})"
+          ${cur <= 1 ? "disabled" : ""}
+          aria-label="Halaman sebelumnya"
+          class="inline-flex items-center gap-1 px-2.5 min-h-[36px] text-xs font-semibold rounded-lg border transition-colors ${
+            cur <= 1
+              ? "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed"
+              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100"
+          }"
+        >
+          <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Sebelumnya</span>
+        </button>
+      `;
+
+      pages.forEach((p) => {
+        if (p === "...") {
+          html += `<span class="px-1.5 text-xs text-slate-400 select-none">…</span>`;
+        } else {
+          const isActive = p === cur;
+          html += `
+            <button
+              type="button"
+              onclick="goToDataPage(${p})"
+              aria-current="${isActive ? "page" : "false"}"
+              class="min-w-[36px] min-h-[36px] px-2 text-xs font-bold font-mono tabular-nums rounded-lg border transition-colors ${
+                isActive
+                  ? "bg-[#C8102E] border-[#C8102E] text-white"
+                  : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100"
+              }"
+            >
+              ${p}
+            </button>
+          `;
+        }
+      });
+
+      html += `
+        <button
+          type="button"
+          onclick="goToDataPage(${cur + 1})"
+          ${cur >= totalPages ? "disabled" : ""}
+          aria-label="Halaman berikutnya"
+          class="inline-flex items-center gap-1 px-2.5 min-h-[36px] text-xs font-semibold rounded-lg border transition-colors ${
+            cur >= totalPages
+              ? "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed"
+              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100"
+          }"
+        >
+          <span class="hidden sm:inline">Berikutnya</span>
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+        </button>
+      `;
+
+      controls.innerHTML = html;
     }
 
     function renderDataView() {
@@ -3160,11 +3325,20 @@
           mobileList.innerHTML = "";
           tableHead.innerHTML = "";
           tableBody.innerHTML = "";
+          renderPaginationBar(0, 1, 0, 0, "transaksi");
           return;
         }
         emptyEl.classList.add("hidden");
 
-        mobileList.innerHTML = filtered
+        const totalItems = filtered.length;
+        const totalPages = Math.max(1, Math.ceil(totalItems / appState.pageSize));
+        if (appState.currentPage > totalPages) appState.currentPage = totalPages;
+        if (appState.currentPage < 1) appState.currentPage = 1;
+        const startIdx = (appState.currentPage - 1) * appState.pageSize;
+        const endIdx = Math.min(totalItems, startIdx + appState.pageSize);
+        const pageItems = filtered.slice(startIdx, endIdx);
+
+        mobileList.innerHTML = pageItems
           .map(
             (tx) => `
             <div class="p-4 flex items-start justify-between gap-3">
@@ -3232,7 +3406,7 @@
             <th class="py-3 px-4 text-right">Aksi</th>
           </tr>
         `;
-        tableBody.innerHTML = filtered
+        tableBody.innerHTML = pageItems
           .map(
             (tx) => `
             <tr class="hover:bg-slate-50/80 transition-colors">
@@ -3292,6 +3466,7 @@
           `
           )
           .join("");
+        renderPaginationBar(totalItems, totalPages, startIdx, endIdx, "transaksi");
         lucide.createIcons();
       } else {
         let recap = buildRecapPerKK(periodTx).filter((r) => {
@@ -3316,11 +3491,20 @@
           mobileList.innerHTML = "";
           tableHead.innerHTML = "";
           tableBody.innerHTML = "";
+          renderPaginationBar(0, 1, 0, 0, "KK");
           return;
         }
         emptyEl.classList.add("hidden");
 
-        mobileList.innerHTML = recap
+        const totalItems = recap.length;
+        const totalPages = Math.max(1, Math.ceil(totalItems / appState.pageSize));
+        if (appState.currentPage > totalPages) appState.currentPage = totalPages;
+        if (appState.currentPage < 1) appState.currentPage = 1;
+        const startIdx = (appState.currentPage - 1) * appState.pageSize;
+        const endIdx = Math.min(totalItems, startIdx + appState.pageSize);
+        const pageRecap = recap.slice(startIdx, endIdx);
+
+        mobileList.innerHTML = pageRecap
           .map((r) => {
             const pct = Math.min(100, Math.round((r.terpakai / r.maxKuota) * 100));
             const statusText = r.sisa === 0 ? "Batas Unit Tercapai" : `Sisa Unit ${r.sisa} pcs`;
@@ -3387,7 +3571,7 @@
             <th class="py-3 px-4 text-center">Foto KK</th>
           </tr>
         `;
-        tableBody.innerHTML = recap
+        tableBody.innerHTML = pageRecap
           .map((r) => {
             const statusColor = r.sisa === 0 ? "text-red-700 font-bold" : "text-emerald-700 font-semibold";
             return `
@@ -3442,6 +3626,7 @@
             `;
           })
           .join("");
+        renderPaginationBar(totalItems, totalPages, startIdx, endIdx, "KK");
         lucide.createIcons();
       }
     }
@@ -3579,23 +3764,11 @@
         .trim()
         .replace(/\s+/g, "-");
 
-      const sortedTx = [...periodTx].sort((a, b) => {
-        const dateA = a.tanggalPembelian || "";
-        const dateB = b.tanggalPembelian || "";
-        if (dateA !== dateB) return dateB.localeCompare(dateA);
-        return new Date(b.timestamp || 0) - new Date(a.timestamp || 0);
-      });
       const recapList = buildRecapPerKK(periodTx);
 
-      // Kumpulkan URL foto unik agar tidak mengunduh foto yang sama berulang kali
+      // Kumpulkan URL foto unik dari data Rekap per KK agar tidak mengunduh foto ganda
       const uniquePhotoUrls = [];
       const seenUrls = new Set();
-      sortedTx.forEach((tx) => {
-        if (tx.linkFotoKK && !seenUrls.has(tx.linkFotoKK)) {
-          seenUrls.add(tx.linkFotoKK);
-          uniquePhotoUrls.push(tx.linkFotoKK);
-        }
-      });
       recapList.forEach((r) => {
         if (r.linkFotoKK && !seenUrls.has(r.linkFotoKK)) {
           seenUrls.add(r.linkFotoKK);
@@ -3603,7 +3776,7 @@
         }
       });
 
-      setExcelExportProgress(true, "Menyiapkan Excel (0%)...");
+      setExcelExportProgress(true, "Menyiapkan Rekap Excel (0%)...");
 
       try {
         const workbook = new ExcelJS.Workbook();
@@ -3618,7 +3791,7 @@
 
         for (let i = 0; i < totalPhotos; i++) {
           const url = uniquePhotoUrls[i];
-          const pct = Math.round(((i) / Math.max(1, totalPhotos)) * 85);
+          const pct = Math.round((i / Math.max(1, totalPhotos)) * 85);
           setExcelExportProgress(true, `Unduh Foto ${i + 1}/${totalPhotos} (${pct}%)...`);
 
           try {
@@ -3635,22 +3808,24 @@
           }
         }
 
-        setExcelExportProgress(true, "Menyusun Workbook (90%)...");
+        setExcelExportProgress(true, "Menyusun Rekap per KK (90%)...");
 
         // =====================================================================
-        // SHEET 1: RIWAYAT TRANSAKSI (DENGAN GAMBAR FISIK KK DI DALAM SEL)
+        // WORKSHEET UTAMA: REKAP PER KK (TRANSAKSI KK/NAMA YANG SAMA DISATUKAN)
         // =====================================================================
-        const sheet = workbook.addWorksheet("Riwayat Transaksi", {
+        const sheet = workbook.addWorksheet("Rekap per KK", {
           views: [{ state: "frozen", ySplit: 1 }],
         });
 
         sheet.columns = [
           { header: "No", key: "no", width: 6 },
-          { header: "Tanggal Pembelian", key: "tanggal", width: 18 },
+          { header: "Tanggal Pembelian", key: "tanggal", width: 20 },
           { header: "No. KK", key: "noKK", width: 22 },
           { header: "Nama Kepala Keluarga", key: "nama", width: 28 },
           { header: "RT/RW", key: "rtRw", width: 12 },
           { header: "Jumlah (Pcs)", key: "jumlah", width: 14 },
+          { header: "Total (Kg)", key: "totalKg", width: 13 },
+          { header: "Sisa Kuota", key: "sisa", width: 13 },
           { header: "Foto Fisik KK", key: "foto", width: 26 },
         ];
 
@@ -3658,113 +3833,6 @@
         const headerRow = sheet.getRow(1);
         headerRow.height = 28;
         headerRow.eachCell((cell) => {
-          cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFC8102E" } };
-          cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
-          cell.border = {
-            top: { style: "thin", color: { argb: "FFA00C24" } },
-            left: { style: "thin", color: { argb: "FFA00C24" } },
-            bottom: { style: "medium", color: { argb: "FFA00C24" } },
-            right: { style: "thin", color: { argb: "FFA00C24" } },
-          };
-        });
-
-        sortedTx.forEach((tx, idx) => {
-          const rowNumber = idx + 2;
-          const imgId = tx.linkFotoKK ? imageIdByUrl.get(tx.linkFotoKK) : undefined;
-          const fallbackPhotoText = !tx.linkFotoKK
-            ? "Belum ada foto"
-            : imgId === undefined
-            ? tx.linkFotoKK
-            : "";
-
-          const row = sheet.addRow({
-            no: idx + 1,
-            tanggal: String(tx.tanggalPembelian || formatDateOnly(tx.timestamp) || ""),
-            noKK: String(tx.noKK || ""),
-            nama: String(tx.nama || ""),
-            rtRw: String(tx.rtRw || ""),
-            jumlah: Number(tx.jumlah) || 0,
-            foto: fallbackPhotoText,
-          });
-
-          // Tinggi baris 85 jika ada Link_Foto_KK agar gambar muat rapi di dalam sel
-          row.height = tx.linkFotoKK ? 85 : 24;
-
-          const zebraFill = idx % 2 === 1
-            ? { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } }
-            : null;
-
-          row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-            cell.font = { name: "Calibri", size: 10.5, color: { argb: "FF0F172A" } };
-            cell.border = {
-              top: { style: "thin", color: { argb: "FFE2E8F0" } },
-              left: { style: "thin", color: { argb: "FFE2E8F0" } },
-              bottom: { style: "thin", color: { argb: "FFE2E8F0" } },
-              right: { style: "thin", color: { argb: "FFE2E8F0" } },
-            };
-            if (zebraFill) cell.fill = zebraFill;
-
-            if (colNumber === 1) {
-              cell.alignment = { vertical: "middle", horizontal: "center" };
-            } else if (colNumber === 2) {
-              cell.numFmt = "@";
-              cell.alignment = { vertical: "middle", horizontal: "center" };
-            } else if (colNumber === 3) {
-              // Simpan No. KK sebagai String murni agar 16 digit tidak rusak menjadi E+15
-              cell.value = String(tx.noKK || "");
-              cell.numFmt = "@";
-              cell.alignment = { vertical: "middle", horizontal: "center" };
-            } else if (colNumber === 4) {
-              cell.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
-            } else if (colNumber === 5) {
-              // Simpan RT/RW sebagai String murni agar tidak berubah menjadi tanggal di Excel
-              cell.value = String(tx.rtRw || "");
-              cell.numFmt = "@";
-              cell.alignment = { vertical: "middle", horizontal: "center" };
-            } else if (colNumber === 6) {
-              cell.numFmt = "#,##0";
-              cell.font = { name: "Calibri", size: 10.5, bold: true, color: { argb: "FFC8102E" } };
-              cell.alignment = { vertical: "middle", horizontal: "center" };
-            } else if (colNumber === 7) {
-              cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
-              if (!tx.linkFotoKK) {
-                cell.font = { name: "Calibri", size: 9.5, italic: true, color: { argb: "FF94A3B8" } };
-              }
-            }
-          });
-
-          // Sematkan gambar langsung ke dalam sel kolom Foto Fisik KK (col index 6 = kolom ke-7)
-          if (imgId !== undefined) {
-            sheet.addImage(imgId, {
-              tl: { col: 6.08, row: rowNumber - 1 + 0.06 },
-              ext: { width: 160, height: 100 },
-              editAs: "oneCell",
-            });
-          }
-        });
-
-        // =====================================================================
-        // SHEET 2: REKAP PER KK (MENGGUNAKAN CACHE FOTO YANG SUDAH DIUNDUH)
-        // =====================================================================
-        const recapSheet = workbook.addWorksheet("Rekap per KK", {
-          views: [{ state: "frozen", ySplit: 1 }],
-        });
-
-        recapSheet.columns = [
-          { header: "No", key: "no", width: 6 },
-          { header: "No. KK", key: "noKK", width: 22 },
-          { header: "Nama Kepala Keluarga", key: "nama", width: 28 },
-          { header: "RT/RW", key: "rtRw", width: 12 },
-          { header: "Terpakai (Pcs)", key: "terpakai", width: 15 },
-          { header: "Terpakai (Kg)", key: "terpakaiKg", width: 14 },
-          { header: "Sisa Kuota Unit", key: "sisa", width: 15 },
-          { header: "Foto Fisik KK", key: "foto", width: 26 },
-        ];
-
-        const recapHeaderRow = recapSheet.getRow(1);
-        recapHeaderRow.height = 28;
-        recapHeaderRow.eachCell((cell) => {
           cell.font = { name: "Calibri", size: 11, bold: true, color: { argb: "FFFFFFFF" } };
           cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFC8102E" } };
           cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
@@ -3785,18 +3853,24 @@
             ? r.linkFotoKK
             : "";
 
-          const row = recapSheet.addRow({
+          const row = sheet.addRow({
             no: idx + 1,
+            tanggal: String(r.tanggalGabungan || "-"),
             noKK: String(r.noKK || ""),
             nama: String(r.nama || ""),
             rtRw: String(r.rtRw || ""),
-            terpakai: Number(r.terpakai) || 0,
-            terpakaiKg: (Number(r.terpakai) || 0) * 5,
+            jumlah: Number(r.terpakai) || 0,
+            totalKg: (Number(r.terpakai) || 0) * 5,
             sisa: Number(r.sisa) || 0,
             foto: fallbackPhotoText,
           });
 
+          // Tinggi baris 85 jika ada Link_Foto_KK agar gambar muat rapi di dalam sel
           row.height = r.linkFotoKK ? 85 : 24;
+
+          const zebraFill = idx % 2 === 1
+            ? { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } }
+            : null;
 
           row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
             cell.font = { name: "Calibri", size: 10.5, color: { argb: "FF0F172A" } };
@@ -3806,19 +3880,33 @@
               bottom: { style: "thin", color: { argb: "FFE2E8F0" } },
               right: { style: "thin", color: { argb: "FFE2E8F0" } },
             };
-            if (colNumber === 1 || colNumber === 5 || colNumber === 6 || colNumber === 7) {
+            if (zebraFill) cell.fill = zebraFill;
+
+            if (colNumber === 1) {
               cell.alignment = { vertical: "middle", horizontal: "center" };
             } else if (colNumber === 2) {
+              cell.numFmt = "@";
+              cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+            } else if (colNumber === 3) {
+              // Simpan No. KK sebagai String murni agar 16 digit tidak rusak menjadi E+15
               cell.value = String(r.noKK || "");
               cell.numFmt = "@";
               cell.alignment = { vertical: "middle", horizontal: "center" };
-            } else if (colNumber === 3) {
-              cell.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
             } else if (colNumber === 4) {
+              cell.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+            } else if (colNumber === 5) {
+              // Simpan RT/RW sebagai String murni agar tidak berubah menjadi tanggal di Excel
               cell.value = String(r.rtRw || "");
               cell.numFmt = "@";
               cell.alignment = { vertical: "middle", horizontal: "center" };
-            } else if (colNumber === 8) {
+            } else if (colNumber === 6) {
+              cell.numFmt = "#,##0";
+              cell.font = { name: "Calibri", size: 10.5, bold: true, color: { argb: "FFC8102E" } };
+              cell.alignment = { vertical: "middle", horizontal: "center" };
+            } else if (colNumber === 7 || colNumber === 8) {
+              cell.numFmt = "#,##0";
+              cell.alignment = { vertical: "middle", horizontal: "center" };
+            } else if (colNumber === 9) {
               cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
               if (!r.linkFotoKK) {
                 cell.font = { name: "Calibri", size: 9.5, italic: true, color: { argb: "FF94A3B8" } };
@@ -3826,9 +3914,10 @@
             }
           });
 
+          // Sematkan gambar langsung ke dalam sel kolom Foto Fisik KK (col index 8 = kolom ke-9)
           if (imgId !== undefined) {
-            recapSheet.addImage(imgId, {
-              tl: { col: 7.08, row: rowNumber - 1 + 0.06 },
+            sheet.addImage(imgId, {
+              tl: { col: 8.08, row: rowNumber - 1 + 0.06 },
               ext: { width: 160, height: 100 },
               editAs: "oneCell",
             });
@@ -3841,7 +3930,7 @@
           type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         });
 
-        const filename = `Laporan_SPHP_${safeUnitName}_${appState.selectedPeriod}.xlsx`;
+        const filename = `Rekap_per_KK_SPHP_${safeUnitName}_${appState.selectedPeriod}.xlsx`;
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
         link.download = filename;
@@ -3853,7 +3942,7 @@
         const photoNote = totalPhotos > 0
           ? ` (${loadedPhotos}/${totalPhotos} foto KK tersemat${failedPhotos > 0 ? `, ${failedPhotos} fallback link` : ""})`
           : "";
-        showToast(`File ${filename} berhasil diunduh${photoNote}`, "success");
+        showToast(`File Rekap ${filename} berhasil diunduh${photoNote}`, "success");
       } catch (err) {
         console.error("ExcelJS export error:", err);
         showToast(`Gagal membuat file Excel: ${err?.message || "Kesalahan tidak diketahui"}`, "error");
