@@ -200,25 +200,287 @@
   </header>
 
   <!-- ========================================================= -->
-  <!-- VIEW 1: LAYAR LOGIN & PENDAFTARAN UNIT KDKMP              -->
+  <!-- VIEW 1: GERBANG PUBLIK (CEK KUOTA WARGA) & LOGIN KDKMP    -->
   <!-- ========================================================= -->
-  <main id="auth-screen" class="flex-1 flex flex-col justify-center py-8 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-lg w-full mx-auto space-y-5">
+  <main id="auth-screen" class="flex-1 flex flex-col justify-center py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-xl w-full mx-auto space-y-5">
       <!-- Intro Header -->
       <div class="text-center space-y-1.5">
-        <p class="text-xs font-semibold text-[#C8102E] tracking-wide">Koperasi Desa Kelurahan Merah Putih</p>
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 text-balance">
+        <p class="text-xs font-semibold text-[#C8102E] tracking-wide uppercase">Koperasi Desa Kelurahan Merah Putih</p>
+        <h1 id="landing-main-title" class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 text-balance">
           Portal Distribusi Beras SPHP
         </h1>
-        <p class="text-sm text-slate-500">
-          Masuk dengan PIN rahasia unit KDKMP Anda untuk menjaga kerahasiaan data transaksi koperasi.
+        <p id="landing-main-subtitle" class="text-sm text-slate-500 max-w-md mx-auto">
+          Pilih mode layanan: cek sisa kuota bulanan warga secara mandiri atau masuk ke dashboard petugas KDKMP.
         </p>
       </div>
 
-      <!-- Auth Card -->
-      <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-        <!-- Segmented Tabs: Login vs Daftar Baru -->
-        <div class="p-2 bg-slate-100 border-b border-slate-200 grid grid-cols-2 gap-1.5">
+      <!-- Navigasi Antar Mode (Warga vs Petugas KDKMP) -->
+      <div class="bg-slate-200/75 p-1.5 rounded-2xl grid grid-cols-2 gap-1.5 border border-slate-200">
+        <button
+          id="mode-tab-warga"
+          type="button"
+          onclick="switchLandingMode('warga')"
+          class="min-h-[48px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-[#C8102E] text-white shadow-xs transition-all"
+        >
+          <i data-lucide="user-check" class="w-4 h-4 shrink-0"></i>
+          <span>Cek Kuota Warga</span>
+        </button>
+        <button
+          id="mode-tab-officer"
+          type="button"
+          onclick="switchLandingMode('officer')"
+          class="min-h-[48px] px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 text-slate-700 hover:text-slate-900 hover:bg-white/60 transition-all"
+        >
+          <i data-lucide="store" class="w-4 h-4 shrink-0"></i>
+          <span>Login Petugas KDKMP</span>
+        </button>
+      </div>
+
+      <!-- ======================================================= -->
+      <!-- MODE 1: CEK KUOTA WARGA (PUBLIK TANPA LOGIN/PIN)        -->
+      <!-- ======================================================= -->
+      <section id="warga-mode-panel" class="space-y-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
+          <!-- Judul & Panduan Singkat -->
+          <div class="border-b border-slate-100 pb-4 space-y-1.5">
+            <div class="flex items-center gap-2 text-[#C8102E]">
+              <i data-lucide="shield-check" class="w-5 h-5 shrink-0"></i>
+              <h2 class="text-lg sm:text-xl font-bold text-slate-900">Cek Sisa Kuota Beras SPHP Anda</h2>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Setiap Kartu Keluarga (KK) berhak atas maksimal <strong class="text-slate-900">5 pcs (25 kg) per bulan</strong> yang berlaku lintas seluruh unit KDKMP.
+            </p>
+          </div>
+
+          <form id="warga-quota-form" onsubmit="handleWargaQuotaCheck(event)" class="space-y-4">
+            <!-- Opsi Metode Pencarian -->
+            <div>
+              <span class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                Metode Pencarian
+              </span>
+              <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/80" role="radiogroup" aria-label="Metode pencarian kuota warga">
+                <button
+                  id="warga-method-nokk"
+                  type="button"
+                  role="radio"
+                  aria-checked="true"
+                  onclick="switchWargaSearchMethod('nokk')"
+                  class="min-h-[42px] px-2.5 py-2 rounded-lg text-xs font-bold bg-white text-[#C8102E] shadow-xs border border-slate-200/80 flex items-center justify-center gap-1.5 text-center transition-all"
+                >
+                  <i data-lucide="credit-card" class="w-3.5 h-3.5 shrink-0"></i>
+                  <span>Nomor KK (16 Digit)</span>
+                </button>
+                <button
+                  id="warga-method-nama"
+                  type="button"
+                  role="radio"
+                  aria-checked="false"
+                  onclick="switchWargaSearchMethod('nama')"
+                  class="min-h-[42px] px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 text-center transition-all"
+                >
+                  <i data-lucide="user-search" class="w-3.5 h-3.5 shrink-0"></i>
+                  <span>Nama Kepala Keluarga</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Input 16 Digit Nomor KK + Scan/Upload OCR -->
+            <div id="warga-nokk-field-group">
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="warga-input-no-kk" class="block text-sm font-semibold text-slate-800">
+                  16 Digit Nomor Kartu Keluarga (KK)
+                </label>
+                <span id="warga-kk-digit-counter" class="text-xs font-mono text-slate-500 tabular-nums">0/16</span>
+              </div>
+
+              <div class="space-y-2.5">
+                <div class="relative">
+                  <input
+                    id="warga-input-no-kk"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    maxlength="16"
+                    placeholder="Masukkan 16 digit Nomor KK"
+                    oninput="handleWargaNoKKInput(this)"
+                    required
+                    class="w-full min-h-[48px] pl-3.5 pr-10 font-mono text-base tracking-wide bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 placeholder:font-sans placeholder:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C8102E]/25 focus:border-[#C8102E] transition-colors"
+                  />
+                  <button
+                    id="warga-btn-clear-kk"
+                    type="button"
+                    onclick="clearWargaKKInput()"
+                    title="Hapus Nomor KK"
+                    class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center"
+                  >
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onclick="openScannerModal('warga')"
+                  class="w-full min-h-[46px] px-4 bg-slate-50 hover:bg-slate-100 border border-dashed border-slate-300 hover:border-[#C8102E]/60 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-colors"
+                >
+                  <i data-lucide="camera" class="w-4 h-4 text-[#C8102E] shrink-0"></i>
+                  <span>Scan / Upload Foto KK (Isi Otomatis)</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Input Nama Kepala Keluarga (Mode Cari Nama) -->
+            <div id="warga-nama-field-group" class="hidden">
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="warga-input-nama" class="block text-sm font-semibold text-slate-800">
+                  Nama Kepala Keluarga
+                </label>
+                <span id="warga-nama-hint" class="text-xs text-slate-500">Min. 3 karakter</span>
+              </div>
+              <div class="relative">
+                <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input
+                  id="warga-input-nama"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="Contoh: Budi Santoso"
+                  oninput="handleWargaNamaInput(this)"
+                  class="w-full min-h-[48px] pl-10 pr-10 text-sm sm:text-base bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C8102E]/25 focus:border-[#C8102E] transition-colors"
+                />
+                <button
+                  id="warga-btn-clear-nama"
+                  type="button"
+                  onclick="clearWargaNamaInput()"
+                  title="Hapus Nama"
+                  class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center"
+                >
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1.5">
+                Masukkan minimal 3 huruf dari nama Kepala Keluarga untuk warga yang lupa 16 digit Nomor KK.
+              </p>
+            </div>
+
+            <!-- Pilihan Bulan Periode -->
+            <div>
+              <label for="warga-periode" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                Bulan Periode Pembelian
+              </label>
+              <input
+                id="warga-periode"
+                type="month"
+                required
+                class="w-full min-h-[46px] px-3.5 text-sm font-mono font-semibold bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C8102E]/25 focus:border-[#C8102E] tabular-nums"
+              />
+            </div>
+
+            <!-- Error Alert -->
+            <div id="warga-error-box" class="hidden rounded-xl border border-red-200 bg-red-50 p-3 flex items-start gap-2.5">
+              <i data-lucide="alert-circle" class="w-4 h-4 text-red-600 shrink-0 mt-0.5"></i>
+              <p id="warga-error-msg" class="text-xs font-medium text-red-800"></p>
+            </div>
+
+            <!-- Submit Button -->
+            <button
+              id="btn-warga-check"
+              type="submit"
+              class="w-full min-h-[50px] px-5 bg-[#C8102E] hover:bg-[#A00C24] disabled:bg-slate-300 disabled:text-slate-500 text-white text-sm font-bold rounded-xl transition-colors flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8102E] focus-visible:ring-offset-2"
+            >
+              <span id="btn-warga-icon-wrap" class="inline-flex items-center justify-center">
+                <i data-lucide="search" class="w-4 h-4"></i>
+              </span>
+              <span id="btn-warga-text">Cek Kuota Sekarang</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Daftar Pilihan Jika Ditemukan > 1 Data Warga dengan Nama Mirip/Sama -->
+        <div id="warga-name-results-card" class="hidden bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <h3 id="warga-name-results-title" class="text-sm font-bold text-slate-900">Pilih Data Warga</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Ditemukan beberapa data yang cocok. Pilih sesuai RT/RW dan akhiran KK Anda:</p>
+            </div>
+            <span id="warga-name-results-count" class="px-2.5 py-1 rounded-full bg-red-50 text-[#C8102E] text-xs font-bold tabular-nums shrink-0">0 data</span>
+          </div>
+          <div id="warga-name-results-list" class="divide-y divide-slate-100">
+            <!-- Diisi via JS -->
+          </div>
+        </div>
+
+        <!-- Kartu Hasil Pengecekan Kuota Warga -->
+        <div id="warga-result-card" class="hidden bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <!-- Status Header Banner (Hijau / Merah) -->
+          <div id="warga-status-banner" class="px-5 py-4 border-b flex items-start gap-3">
+            <span id="warga-status-icon-wrap" class="shrink-0 mt-0.5"></span>
+            <div class="min-w-0 flex-1">
+              <p id="warga-status-headline" class="text-sm sm:text-base font-bold leading-snug">—</p>
+              <p id="warga-status-sub" class="text-xs mt-0.5 tabular-nums">—</p>
+            </div>
+          </div>
+
+          <div class="p-5 sm:p-6 space-y-5">
+            <!-- 1. Identitas Terdaftar -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Identitas Terdaftar</span>
+                <span id="warga-res-nokk" class="text-xs font-mono font-semibold text-slate-600 tabular-nums">—</span>
+              </div>
+              <p id="warga-res-nama" class="text-base font-bold text-slate-900">—</p>
+              <p id="warga-res-rtrw" class="text-xs text-slate-600">—</p>
+            </div>
+
+            <!-- 2. Visualisasi Kuota (3 Kotak Ringkasan + Progress Bar) -->
+            <div class="space-y-3">
+              <div class="grid grid-cols-3 gap-2.5">
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+                  <p class="text-[11px] font-medium text-slate-500">Kuota Bulanan</p>
+                  <p id="warga-box-max" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">5 Pcs</p>
+                  <p class="text-[11px] text-slate-500 tabular-nums">25 kg</p>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+                  <p class="text-[11px] font-medium text-slate-500">Sudah Dibeli</p>
+                  <p id="warga-box-used" class="text-xl sm:text-2xl font-extrabold text-[#C8102E] mt-1 tabular-nums">0 Pcs</p>
+                  <p id="warga-box-used-kg" class="text-[11px] text-slate-500 tabular-nums">0 kg</p>
+                </div>
+
+                <div id="warga-box-sisa-wrap" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-center">
+                  <p class="text-[11px] font-semibold text-emerald-800">Sisa Kuota</p>
+                  <p id="warga-box-sisa" class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1 tabular-nums">5 Pcs</p>
+                  <p id="warga-box-sisa-kg" class="text-[11px] text-emerald-700 tabular-nums">25 kg</p>
+                </div>
+              </div>
+
+              <!-- Progress Bar -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-xs text-slate-600">
+                  <span>Pemakaian Kuota Bulan Ini</span>
+                  <span id="warga-progress-text" class="font-mono font-bold tabular-nums">0 / 5 pcs</span>
+                </div>
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200/80">
+                  <div id="warga-progress-bar" class="h-full bg-emerald-600 transition-all duration-300 rounded-full" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Status Arsip Foto KK (Privasi: Tanpa link Google Drive) -->
+            <div id="warga-foto-archive-badge" class="rounded-xl border p-3.5 flex items-center gap-2.5 text-xs font-semibold">
+              <!-- Diisi via JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================= -->
+      <!-- MODE 2: LOGIN PETUGAS KDKMP & PENDAFTARAN UNIT          -->
+      <!-- ======================================================= -->
+      <section id="officer-mode-panel" class="hidden space-y-4">
+        <!-- Auth Card -->
+        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <!-- Segmented Tabs: Login vs Daftar Baru -->
+          <div class="p-2 bg-slate-100 border-b border-slate-200 grid grid-cols-2 gap-1.5">
           <button
             id="auth-tab-login"
             type="button"
@@ -471,10 +733,11 @@
           </div>
         </div>
       </div>
+      </section>
 
-      <!-- Footer Action on Login Screen: Admin Pusat -->
-      <div class="flex items-center justify-between text-xs text-slate-500 px-1">
-        <span>Isolasi data ketat per unit KDKMP</span>
+      <!-- Footer Action on Auth/Landing Screen: Admin Pusat -->
+      <div class="flex items-center justify-between text-xs text-slate-500 px-1 pt-1">
+        <span>SPHP KDKMP · Maks. 5 pcs / KK / Bulan</span>
         <button
           type="button"
           onclick="openAdminModal()"
@@ -898,26 +1161,37 @@
               </div>
 
               <!-- Quick Search -->
-              <div class="relative flex-1 sm:max-w-xs">
+              <div class="relative flex-1 sm:max-w-sm">
                 <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                 <input
                   id="search-input"
                   type="text"
-                  placeholder="Cari No. KK, Nama, RT/RW..."
+                  placeholder="Cari Nama Kepala Keluarga atau No. KK..."
                   oninput="handleSearchInput()"
-                  class="w-full min-h-[42px] pl-9 pr-3 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C8102E]/25 focus:border-[#C8102E]"
+                  class="w-full min-h-[42px] pl-9 pr-9 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C8102E]/25 focus:border-[#C8102E]"
                 />
+                <button
+                  id="btn-clear-search"
+                  type="button"
+                  onclick="clearOfficerSearch()"
+                  title="Reset / Hapus pencarian"
+                  aria-label="Hapus pencarian"
+                  class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition-colors"
+                >
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
               </div>
             </div>
 
-            <!-- Rekap Status Filter -->
-            <div id="recap-filter-bar" class="hidden flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div class="flex items-center gap-1.5">
+            <!-- Baris Filter Status Rekap & Indikator Jumlah Hasil -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div id="recap-filter-bar" class="hidden flex items-center gap-1.5">
                 <button type="button" onclick="setRecapFilter('all')" data-recap-filter="all" class="recap-filter-btn px-3 min-h-[34px] text-xs font-semibold rounded-lg bg-slate-900 text-white transition-colors">Semua KK</button>
                 <button type="button" onclick="setRecapFilter('available')" data-recap-filter="available" class="recap-filter-btn px-3 min-h-[34px] text-xs font-medium rounded-lg bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors">Sisa Kuota</button>
                 <button type="button" onclick="setRecapFilter('exhausted')" data-recap-filter="exhausted" class="recap-filter-btn px-3 min-h-[34px] text-xs font-medium rounded-lg bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors">Kuota Habis</button>
               </div>
-              <span id="data-count-label" class="text-xs text-slate-500 tabular-nums">0 KK</span>
+              <span id="history-filter-hint" class="text-xs text-slate-500">Filter otomatis berdasarkan Nama Kepala Keluarga, No. KK, atau RT/RW</span>
+              <span id="data-count-label" class="text-xs font-semibold text-slate-700 tabular-nums ml-auto">Menampilkan 0 dari 0 data</span>
             </div>
           </div>
 
@@ -934,10 +1208,19 @@
             <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
               <i data-lucide="inbox" class="w-6 h-6"></i>
             </div>
-            <p class="text-sm font-semibold text-slate-800">Belum ada data distribusi</p>
-            <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+            <p id="data-empty-title" class="text-sm font-semibold text-slate-800">Belum ada data distribusi</p>
+            <p id="data-empty-desc" class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
               Catat transaksi penjualan Beras SPHP pertama untuk unit dan periode ini menggunakan formulir di sebelah kiri.
             </p>
+            <button
+              id="btn-reset-empty-search"
+              type="button"
+              onclick="clearOfficerSearch()"
+              class="hidden mt-4 min-h-[40px] px-4 py-2 text-xs font-semibold text-[#C8102E] bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl transition-colors inline-flex items-center gap-1.5"
+            >
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              <span>Reset Pencarian</span>
+            </button>
           </div>
 
           <!-- Mobile List View -->
@@ -1353,6 +1636,86 @@
   </div>
 
   <!-- ========================================================= -->
+  <!-- MODAL 3C: PREVIEW & VALIDASI FOTO KK WARGA (PRIVAT)        -->
+  <!-- ========================================================= -->
+  <div id="modal-warga-photo" onclick="if (event.target === this) closeWargaPhotoModal()" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="modal-warga-photo-title">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl border border-slate-200 shadow-xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-red-50 text-[#C8102E] flex items-center justify-center shrink-0">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 id="modal-warga-photo-title" class="text-base font-bold text-slate-900 truncate">Validasi Arsip Foto KK</h2>
+            <p id="warga-photo-modal-subtitle" class="text-xs font-mono text-slate-500 mt-0.5 tabular-nums truncate">—</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="closeWargaPhotoModal()"
+          aria-label="Tutup preview foto KK"
+          class="w-10 h-10 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center shrink-0"
+        >
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <!-- Status Loading -->
+        <div id="warga-photo-loading" class="py-12 px-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-center gap-3">
+          <i data-lucide="loader-2" class="w-7 h-7 text-[#C8102E] animate-spin"></i>
+          <p class="text-sm font-semibold text-slate-700">Memuat arsip foto KK...</p>
+          <p class="text-xs text-slate-500">Mengambil salinan gambar aman dari arsip sistem</p>
+        </div>
+
+        <!-- Status Error -->
+        <div id="warga-photo-error" class="hidden rounded-xl border border-red-200 bg-red-50 p-4 text-center space-y-3">
+          <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-red-100 text-[#C8102E]">
+            <i data-lucide="alert-circle" class="w-5 h-5"></i>
+          </div>
+          <p id="warga-photo-error-msg" class="text-xs sm:text-sm font-medium text-red-900">Gagal memuat foto KK dari arsip.</p>
+          <button
+            type="button"
+            onclick="loadWargaPhotoPreview()"
+            class="min-h-[40px] px-4 py-2 text-xs font-bold text-white bg-[#C8102E] hover:bg-[#A00C24] rounded-xl transition-colors inline-flex items-center gap-1.5"
+          >
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Coba Muat Ulang</span>
+          </button>
+        </div>
+
+        <!-- Preview Foto KK -->
+        <div id="warga-photo-image-wrap" class="hidden bg-slate-50 rounded-xl p-2 border border-slate-200">
+          <img
+            id="warga-photo-preview-img"
+            src=""
+            alt="Arsip Foto Kartu Keluarga"
+            class="w-full rounded-lg border shadow-sm"
+          >
+        </div>
+
+        <!-- Kotak Panduan Validasi untuk Warga -->
+        <div class="rounded-xl border border-blue-200 bg-blue-50/80 p-3.5 flex items-start gap-2.5 text-xs text-blue-900 leading-relaxed">
+          <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
+          <p>
+            Pastikan foto KK di atas jelas, tidak terpotong, dan sesuai dengan Nomor KK Anda. Jika foto buram atau salah, silakan hubungi petugas KDKMP terdekat untuk pembaruan foto.
+          </p>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end shrink-0">
+        <button
+          type="button"
+          onclick="closeWargaPhotoModal()"
+          class="w-full sm:w-auto min-h-[44px] px-5 text-xs sm:text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors"
+        >
+          Tutup Preview
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
   <!-- MODAL 4: PENGATURAN URL GOOGLE APPS SCRIPT                -->
   <!-- ========================================================= -->
   <div id="modal-api" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="modal-api-title">
@@ -1450,6 +1813,14 @@
       adminUnits: [],
       adminFilter: "ALL",
       cameraStream: null,
+      ocrTarget: "officer", // 'officer' | 'warga'
+      landingMode: "warga", // 'warga' | 'officer'
+      wargaSearchMethod: "nokk", // 'nokk' | 'nama'
+      wargaNameResults: [],
+      wargaSelectedIndex: -1,
+      wargaFotoUrl: "",
+      wargaPhotoNoKK: "",
+      wargaPhotoRequestId: 0,
       quotaDebounceTimer: null,
       kkPhoto: null, // { base64, width, height, sizeKB, source }
       autoSaveOcrPhoto: true,
@@ -1461,6 +1832,10 @@
     document.addEventListener("DOMContentLoaded", () => {
       lucide.createIcons();
       document.getElementById("period-select").value = appState.selectedPeriod;
+
+      // Set default bulan cek kuota warga ke bulan berjalan (YYYY-MM)
+      const wargaPeriodInput = document.getElementById("warga-periode");
+      if (wargaPeriodInput) wargaPeriodInput.value = getCurrentYearMonth();
 
       // Set default period & tanggal transaksi hari ini
       const todayStr = getTodayDateString();
@@ -1746,6 +2121,776 @@
     // =========================================================================
     // 4. LAYAR LOGIN, PENDAFTARAN KDKMP BARU & ISOLASI SESI
     // =========================================================================
+    function switchLandingMode(mode) {
+      appState.landingMode = mode === "officer" ? "officer" : "warga";
+      const wargaTab = document.getElementById("mode-tab-warga");
+      const officerTab = document.getElementById("mode-tab-officer");
+      const wargaPanel = document.getElementById("warga-mode-panel");
+      const officerPanel = document.getElementById("officer-mode-panel");
+      const titleEl = document.getElementById("landing-main-title");
+      const subEl = document.getElementById("landing-main-subtitle");
+
+      if (appState.landingMode === "warga") {
+        if (wargaTab) {
+          wargaTab.className = "min-h-[48px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-[#C8102E] text-white shadow-xs transition-all";
+        }
+        if (officerTab) {
+          officerTab.className = "min-h-[48px] px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 text-slate-700 hover:text-slate-900 hover:bg-white/60 transition-all";
+        }
+        if (wargaPanel) wargaPanel.classList.remove("hidden");
+        if (officerPanel) officerPanel.classList.add("hidden");
+        if (titleEl) titleEl.textContent = "Layanan Cek Kuota Beras SPHP";
+        if (subEl) subEl.textContent = "Periksa sisa jatah bulanan Kartu Keluarga Anda secara mandiri tanpa perlu login.";
+
+        const wargaPeriod = document.getElementById("warga-periode");
+        if (wargaPeriod && !wargaPeriod.value) wargaPeriod.value = getCurrentYearMonth();
+      } else {
+        if (officerTab) {
+          officerTab.className = "min-h-[48px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-[#C8102E] text-white shadow-xs transition-all";
+        }
+        if (wargaTab) {
+          wargaTab.className = "min-h-[48px] px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 text-slate-700 hover:text-slate-900 hover:bg-white/60 transition-all";
+        }
+        if (officerPanel) officerPanel.classList.remove("hidden");
+        if (wargaPanel) wargaPanel.classList.add("hidden");
+        if (titleEl) titleEl.textContent = "Portal Petugas Unit KDKMP";
+        if (subEl) subEl.textContent = "Masuk dengan 6 digit PIN rahasia unit KDKMP Anda untuk mencatat dan memantau distribusi.";
+      }
+      lucide.createIcons();
+    }
+
+    function switchWargaSearchMethod(method) {
+      appState.wargaSearchMethod = method === "nama" ? "nama" : "nokk";
+
+      const btnNoKK = document.getElementById("warga-method-nokk");
+      const btnNama = document.getElementById("warga-method-nama");
+      const nokkGroup = document.getElementById("warga-nokk-field-group");
+      const namaGroup = document.getElementById("warga-nama-field-group");
+      const nokkInput = document.getElementById("warga-input-no-kk");
+      const namaInput = document.getElementById("warga-input-nama");
+      const submitText = document.getElementById("btn-warga-text");
+
+      const activeClass =
+        "min-h-[42px] px-2.5 py-2 rounded-lg text-xs font-bold bg-white text-[#C8102E] shadow-xs border border-slate-200/80 flex items-center justify-center gap-1.5 text-center transition-all";
+      const inactiveClass =
+        "min-h-[42px] px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 text-center transition-all";
+
+      if (appState.wargaSearchMethod === "nokk") {
+        if (btnNoKK) {
+          btnNoKK.className = activeClass;
+          btnNoKK.setAttribute("aria-checked", "true");
+        }
+        if (btnNama) {
+          btnNama.className = inactiveClass;
+          btnNama.setAttribute("aria-checked", "false");
+        }
+        if (nokkGroup) nokkGroup.classList.remove("hidden");
+        if (namaGroup) namaGroup.classList.add("hidden");
+        if (nokkInput) nokkInput.required = true;
+        if (namaInput) namaInput.required = false;
+        if (submitText) submitText.textContent = "Cek Kuota Sekarang";
+      } else {
+        if (btnNama) {
+          btnNama.className = activeClass;
+          btnNama.setAttribute("aria-checked", "true");
+        }
+        if (btnNoKK) {
+          btnNoKK.className = inactiveClass;
+          btnNoKK.setAttribute("aria-checked", "false");
+        }
+        if (namaGroup) namaGroup.classList.remove("hidden");
+        if (nokkGroup) nokkGroup.classList.add("hidden");
+        if (nokkInput) nokkInput.required = false;
+        if (namaInput) {
+          namaInput.required = true;
+          namaInput.focus();
+        }
+        if (submitText) submitText.textContent = "Cari Data Warga";
+      }
+
+      appState.wargaNameResults = [];
+      appState.wargaSelectedIndex = -1;
+      appState.wargaFotoUrl = "";
+      appState.wargaPhotoNoKK = "";
+      document.getElementById("warga-error-box")?.classList.add("hidden");
+      document.getElementById("warga-name-results-card")?.classList.add("hidden");
+      document.getElementById("warga-result-card")?.classList.add("hidden");
+      lucide.createIcons();
+    }
+
+    function handleWargaNoKKInput(el) {
+      const digits = el.value.replace(/\D/g, "").slice(0, 16);
+      el.value = digits;
+      const counter = document.getElementById("warga-kk-digit-counter");
+      const clearBtn = document.getElementById("warga-btn-clear-kk");
+      if (counter) counter.textContent = `${digits.length}/16`;
+      if (clearBtn) clearBtn.classList.toggle("hidden", digits.length === 0);
+      document.getElementById("warga-error-box")?.classList.add("hidden");
+    }
+
+    function handleWargaNamaInput(el) {
+      const val = el.value || "";
+      const clearBtn = document.getElementById("warga-btn-clear-nama");
+      const hintEl = document.getElementById("warga-nama-hint");
+      const trimmedLen = val.trim().length;
+      if (clearBtn) clearBtn.classList.toggle("hidden", val.length === 0);
+      if (hintEl) {
+        if (trimmedLen === 0) {
+          hintEl.textContent = "Min. 3 karakter";
+          hintEl.className = "text-xs text-slate-500";
+        } else if (trimmedLen < 3) {
+          hintEl.textContent = `${trimmedLen}/3 karakter`;
+          hintEl.className = "text-xs font-medium text-amber-700 tabular-nums";
+        } else {
+          hintEl.textContent = "Siap dicari";
+          hintEl.className = "text-xs font-semibold text-emerald-700";
+        }
+      }
+      document.getElementById("warga-error-box")?.classList.add("hidden");
+    }
+
+    function clearWargaKKInput() {
+      const input = document.getElementById("warga-input-no-kk");
+      if (input) {
+        input.value = "";
+        input.focus();
+      }
+      const counter = document.getElementById("warga-kk-digit-counter");
+      const clearBtn = document.getElementById("warga-btn-clear-kk");
+      if (counter) counter.textContent = "0/16";
+      if (clearBtn) clearBtn.classList.add("hidden");
+      appState.wargaFotoUrl = "";
+      appState.wargaPhotoNoKK = "";
+      document.getElementById("warga-error-box")?.classList.add("hidden");
+      document.getElementById("warga-result-card")?.classList.add("hidden");
+    }
+
+    function clearWargaNamaInput() {
+      const input = document.getElementById("warga-input-nama");
+      if (input) {
+        input.value = "";
+        input.focus();
+      }
+      const clearBtn = document.getElementById("warga-btn-clear-nama");
+      const hintEl = document.getElementById("warga-nama-hint");
+      if (clearBtn) clearBtn.classList.add("hidden");
+      if (hintEl) {
+        hintEl.textContent = "Min. 3 karakter";
+        hintEl.className = "text-xs text-slate-500";
+      }
+      appState.wargaNameResults = [];
+      appState.wargaSelectedIndex = -1;
+      appState.wargaFotoUrl = "";
+      appState.wargaPhotoNoKK = "";
+      document.getElementById("warga-error-box")?.classList.add("hidden");
+      document.getElementById("warga-name-results-card")?.classList.add("hidden");
+      document.getElementById("warga-result-card")?.classList.add("hidden");
+    }
+
+    function maskNoKK(raw) {
+      const str = String(raw ?? "").trim();
+      if (!str) return "-";
+      if (str.includes("*")) return str;
+      const digits = str.replace(/\D/g, "");
+      if (digits.length === 16) {
+        return `${digits.slice(0, 6)}******${digits.slice(-4)}`;
+      }
+      if (str.length >= 10) {
+        return `${str.slice(0, 4)}${"*".repeat(Math.max(4, str.length - 8))}${str.slice(-4)}`;
+      }
+      return str;
+    }
+
+    function normalizeWargaSearchItem(item) {
+      if (!item || typeof item !== "object") return null;
+      const rawNoKK = String(
+        item.no_kk ?? item.No_KK ?? item.nokk ?? item.NoKK ?? item.masked_nokk ?? item.no_kk_masked ?? ""
+      ).trim();
+      const maskedNoKK = String(
+        item.masked_nokk ?? item.no_kk_masked ?? item.No_KK_Masked ?? maskNoKK(rawNoKK)
+      ).trim();
+      const cleanDigits = rawNoKK.includes("*") ? "" : rawNoKK.replace(/\D/g, "");
+      const nama = String(
+        item.nama ?? item.Nama ?? item.Nama_Kepala_Keluarga ?? item.nama_kepala_keluarga ?? ""
+      ).trim();
+      const rtRw = String(item.rt_rw ?? item.RT_RW ?? item.rtRw ?? "").trim();
+      const hasQuotaField =
+        item.total_beli !== undefined ||
+        item.terpakai !== undefined ||
+        item.used !== undefined ||
+        item.total !== undefined ||
+        item.jumlah !== undefined ||
+        item.sisa !== undefined;
+      const terpakaiRaw = Number(
+        item.total_beli ?? item.terpakai ?? item.used ?? item.total ?? item.jumlah ?? 0
+      );
+      const terpakai = Number.isFinite(terpakaiRaw) ? Math.max(0, terpakaiRaw) : 0;
+      const maxKuota = 5;
+      const sisaRaw = item.sisa !== undefined ? Number(item.sisa) : maxKuota - terpakai;
+      const sisa = Number.isFinite(sisaRaw) ? Math.max(0, sisaRaw) : Math.max(0, maxKuota - terpakai);
+      const fotoUrl = String(
+        item.foto_url ?? item.Foto_URL ?? item.link_foto_kk ?? item.Link_Foto_KK ?? ""
+      ).trim();
+
+      return {
+        rawNoKK,
+        cleanDigits: cleanDigits.length === 16 ? cleanDigits : "",
+        maskedNoKK: maskedNoKK || "-",
+        nama: nama || "Tanpa Nama",
+        rtRw,
+        hasQuotaField,
+        maxKuota,
+        terpakai,
+        sisa,
+        fotoUrl,
+      };
+    }
+
+    function setWargaCheckLoading(isLoading) {
+      const btn = document.getElementById("btn-warga-check");
+      const textEl = document.getElementById("btn-warga-text");
+      const iconWrap = document.getElementById("btn-warga-icon-wrap");
+      if (btn) btn.disabled = isLoading;
+      if (textEl) {
+        if (isLoading) {
+          textEl.textContent = appState.wargaSearchMethod === "nama" ? "Mencari Data Warga..." : "Memeriksa Kuota...";
+        } else {
+          textEl.textContent = appState.wargaSearchMethod === "nama" ? "Cari Data Warga" : "Cek Kuota Sekarang";
+        }
+      }
+      if (iconWrap) {
+        iconWrap.innerHTML = isLoading
+          ? '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>'
+          : '<i data-lucide="search" class="w-4 h-4"></i>';
+        lucide.createIcons();
+      }
+    }
+
+    async function handleWargaQuotaCheck(event) {
+      if (event) event.preventDefault();
+      if (appState.wargaSearchMethod === "nama") {
+        return handleWargaSearchByName();
+      }
+
+      const kkInput = document.getElementById("warga-input-no-kk");
+      const periodInput = document.getElementById("warga-periode");
+      const errBox = document.getElementById("warga-error-box");
+      const errMsg = document.getElementById("warga-error-msg");
+      const resultCard = document.getElementById("warga-result-card");
+      const nameResultsCard = document.getElementById("warga-name-results-card");
+
+      const noKK = (kkInput?.value || "").replace(/\D/g, "");
+      const bulanPeriode = (periodInput?.value || "").trim() || getCurrentYearMonth();
+
+      if (errBox) errBox.classList.add("hidden");
+      if (nameResultsCard) nameResultsCard.classList.add("hidden");
+
+      if (noKK.length !== 16) {
+        if (errMsg) errMsg.textContent = "Nomor KK harus terdiri dari tepat 16 digit angka.";
+        if (errBox) errBox.classList.remove("hidden");
+        kkInput?.focus();
+        return;
+      }
+
+      setWargaCheckLoading(true);
+
+      try {
+        const endpoint = buildGetUrl({
+          action: "check_quota",
+          nokk: noKK,
+          bulan: bulanPeriode,
+        });
+        const res = await fetch(endpoint, { method: "GET", redirect: "follow" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const result = await res.json();
+
+        if (result.status === "error" || result.success === false) {
+          throw new Error(result.message || "Gagal memeriksa data kuota di server");
+        }
+
+        const maxKuota = 5;
+        const terpakai = Math.max(
+          0,
+          Number(result.total_beli ?? result.terpakai ?? result.used ?? result.total ?? 0) || 0
+        );
+        const sisa = Math.max(0, maxKuota - terpakai);
+
+        const nama = String(result.nama ?? result.Nama_Kepala_Keluarga ?? result.nama_kepala_keluarga ?? "").trim();
+        const rtRw = String(result.rt_rw ?? result.RT_RW ?? result.rtRw ?? "").trim();
+        const fotoUrl = String(
+          result.foto_url ?? result.Foto_URL ?? result.link_foto_kk ?? result.Link_Foto_KK ?? ""
+        ).trim();
+
+        appState.wargaFotoUrl = fotoUrl;
+        appState.wargaPhotoNoKK = noKK;
+
+        renderWargaQuotaResult({
+          noKK,
+          bulanPeriode,
+          nama,
+          rtRw,
+          maxKuota,
+          terpakai,
+          sisa,
+          hasFotoUrl: Boolean(fotoUrl),
+        });
+      } catch (err) {
+        appState.wargaFotoUrl = "";
+        appState.wargaPhotoNoKK = "";
+        if (resultCard) resultCard.classList.add("hidden");
+        if (errMsg) errMsg.textContent = `Gagal mengecek kuota: ${err?.message || "Periksa koneksi internet Anda."}`;
+        if (errBox) errBox.classList.remove("hidden");
+      } finally {
+        setWargaCheckLoading(false);
+      }
+    }
+
+    async function handleWargaSearchByName() {
+      const namaInput = document.getElementById("warga-input-nama");
+      const periodInput = document.getElementById("warga-periode");
+      const errBox = document.getElementById("warga-error-box");
+      const errMsg = document.getElementById("warga-error-msg");
+      const resultCard = document.getElementById("warga-result-card");
+      const nameResultsCard = document.getElementById("warga-name-results-card");
+
+      const nama = (namaInput?.value || "").trim();
+      const bulanPeriode = (periodInput?.value || "").trim() || getCurrentYearMonth();
+
+      if (errBox) errBox.classList.add("hidden");
+      if (nameResultsCard) nameResultsCard.classList.add("hidden");
+      if (resultCard) resultCard.classList.add("hidden");
+      appState.wargaNameResults = [];
+      appState.wargaSelectedIndex = -1;
+      appState.wargaFotoUrl = "";
+      appState.wargaPhotoNoKK = "";
+
+      if (nama.length < 3) {
+        if (errMsg) errMsg.textContent = "Masukkan minimal 3 karakter Nama Kepala Keluarga.";
+        if (errBox) errBox.classList.remove("hidden");
+        namaInput?.focus();
+        return;
+      }
+
+      setWargaCheckLoading(true);
+
+      try {
+        const endpoint = buildGetUrl({
+          action: "search_by_name",
+          nama,
+          bulan: bulanPeriode,
+        });
+        const res = await fetch(endpoint, { method: "GET", redirect: "follow" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const result = await res.json();
+
+        if (result.status === "error" || result.success === false) {
+          throw new Error(result.message || "Gagal mencari data warga di server");
+        }
+
+        const rawList = Array.isArray(result)
+          ? result
+          : Array.isArray(result.results)
+            ? result.results
+            : Array.isArray(result.data)
+              ? result.data
+              : Array.isArray(result.matches)
+                ? result.matches
+                : Array.isArray(result.warga)
+                  ? result.warga
+                  : Array.isArray(result.items)
+                    ? result.items
+                    : [];
+
+        const normalizedList = rawList.map(normalizeWargaSearchItem).filter(Boolean);
+
+        if (normalizedList.length === 0) {
+          if (errMsg) errMsg.textContent = "Nama Kepala Keluarga belum terdaftar di riwayat transaksi.";
+          if (errBox) errBox.classList.remove("hidden");
+          return;
+        }
+
+        appState.wargaNameResults = normalizedList;
+
+        if (normalizedList.length === 1) {
+          await selectWargaSearchResult(0, bulanPeriode);
+        } else {
+          renderWargaNameMatchesList(normalizedList, bulanPeriode);
+        }
+      } catch (err) {
+        appState.wargaFotoUrl = "";
+        appState.wargaPhotoNoKK = "";
+        if (resultCard) resultCard.classList.add("hidden");
+        if (errMsg) errMsg.textContent = `Gagal mencari data warga: ${err?.message || "Periksa koneksi internet Anda."}`;
+        if (errBox) errBox.classList.remove("hidden");
+      } finally {
+        setWargaCheckLoading(false);
+      }
+    }
+
+    function renderWargaNameMatchesList(list, bulanPeriode) {
+      const card = document.getElementById("warga-name-results-card");
+      const titleEl = document.getElementById("warga-name-results-title");
+      const countEl = document.getElementById("warga-name-results-count");
+      const listEl = document.getElementById("warga-name-results-list");
+      if (!card || !listEl) return;
+
+      if (titleEl) titleEl.textContent = `Ditemukan ${list.length} Data Warga`;
+      if (countEl) countEl.textContent = `${list.length} hasil`;
+
+      listEl.innerHTML = list
+        .map((item, idx) => {
+          const isSelected = idx === appState.wargaSelectedIndex;
+          const rowClass = isSelected
+            ? "w-full text-left px-5 py-3.5 bg-red-50/70 border-l-4 border-l-[#C8102E] flex items-center justify-between gap-3 transition-colors"
+            : "w-full text-left px-5 py-3.5 hover:bg-slate-50 flex items-center justify-between gap-3 transition-colors";
+          return `
+            <button
+              type="button"
+              onclick="selectWargaSearchResult(${idx}, '${escapeHtml(bulanPeriode)}')"
+              class="${rowClass}"
+            >
+              <div class="min-w-0 space-y-1">
+                <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.nama)}</p>
+                <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                  <span class="font-mono font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md tabular-nums">KK: ${escapeHtml(item.maskedNoKK)}</span>
+                  <span>${item.rtRw ? `RT / RW: ${escapeHtml(item.rtRw)}` : "RT / RW: -"}</span>
+                </div>
+              </div>
+              <span class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold ${isSelected ? "bg-[#C8102E] text-white" : "bg-slate-100 text-slate-700"}">
+                <span>${isSelected ? "Dipilih" : "Pilih"}</span>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+              </span>
+            </button>
+          `;
+        })
+        .join("");
+
+      card.classList.remove("hidden");
+      lucide.createIcons();
+      if (appState.wargaSelectedIndex < 0) {
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    async function selectWargaSearchResult(index, periodOverride = "") {
+      const item = appState.wargaNameResults[index];
+      if (!item) return;
+
+      appState.wargaSelectedIndex = index;
+      const bulanPeriode =
+        periodOverride || (document.getElementById("warga-periode")?.value || "").trim() || getCurrentYearMonth();
+
+      if (appState.wargaNameResults.length > 1) {
+        renderWargaNameMatchesList(appState.wargaNameResults, bulanPeriode);
+      }
+
+      if (!item.hasQuotaField && item.cleanDigits.length === 16) {
+        setWargaCheckLoading(true);
+        try {
+          const endpoint = buildGetUrl({
+            action: "check_quota",
+            nokk: item.cleanDigits,
+            bulan: bulanPeriode,
+          });
+          const res = await fetch(endpoint, { method: "GET", redirect: "follow" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const result = await res.json();
+          if (result.status === "error" || result.success === false) {
+            throw new Error(result.message || "Gagal memuat detail kuota");
+          }
+          const maxKuota = 5;
+          const terpakai = Math.max(
+            0,
+            Number(result.total_beli ?? result.terpakai ?? result.used ?? result.total ?? 0) || 0
+          );
+          const sisa = Math.max(0, maxKuota - terpakai);
+          const fotoUrl = String(
+            result.foto_url ?? result.Foto_URL ?? result.link_foto_kk ?? result.Link_Foto_KK ?? item.fotoUrl ?? ""
+          ).trim();
+          const nama = String(
+            result.nama ?? result.Nama_Kepala_Keluarga ?? result.nama_kepala_keluarga ?? item.nama
+          ).trim();
+          const rtRw = String(result.rt_rw ?? result.RT_RW ?? result.rtRw ?? item.rtRw ?? "").trim();
+
+          appState.wargaFotoUrl = fotoUrl;
+          appState.wargaPhotoNoKK = item.maskedNoKK;
+
+          renderWargaQuotaResult({
+            noKK: item.maskedNoKK,
+            bulanPeriode,
+            nama,
+            rtRw,
+            maxKuota,
+            terpakai,
+            sisa,
+            hasFotoUrl: Boolean(fotoUrl),
+          });
+        } catch (err) {
+          const errBox = document.getElementById("warga-error-box");
+          const errMsg = document.getElementById("warga-error-msg");
+          if (errMsg) errMsg.textContent = `Gagal memuat detail kuota: ${err?.message || "Periksa koneksi internet Anda."}`;
+          if (errBox) errBox.classList.remove("hidden");
+        } finally {
+          setWargaCheckLoading(false);
+        }
+        return;
+      }
+
+      appState.wargaFotoUrl = item.fotoUrl;
+      appState.wargaPhotoNoKK = item.maskedNoKK;
+
+      renderWargaQuotaResult({
+        noKK: item.maskedNoKK,
+        bulanPeriode,
+        nama: item.nama,
+        rtRw: item.rtRw,
+        maxKuota: item.maxKuota,
+        terpakai: item.terpakai,
+        sisa: item.sisa,
+        hasFotoUrl: Boolean(item.fotoUrl),
+      });
+    }
+
+    function renderWargaQuotaResult({ noKK, bulanPeriode, nama, rtRw, maxKuota, terpakai, sisa, hasFotoUrl }) {
+      const card = document.getElementById("warga-result-card");
+      const banner = document.getElementById("warga-status-banner");
+      const iconWrap = document.getElementById("warga-status-icon-wrap");
+      const headline = document.getElementById("warga-status-headline");
+      const sub = document.getElementById("warga-status-sub");
+
+      const resNoKK = document.getElementById("warga-res-nokk");
+      const resNama = document.getElementById("warga-res-nama");
+      const resRtRw = document.getElementById("warga-res-rtrw");
+
+      const boxMax = document.getElementById("warga-box-max");
+      const boxUsed = document.getElementById("warga-box-used");
+      const boxUsedKg = document.getElementById("warga-box-used-kg");
+      const boxSisaWrap = document.getElementById("warga-box-sisa-wrap");
+      const boxSisa = document.getElementById("warga-box-sisa");
+      const boxSisaKg = document.getElementById("warga-box-sisa-kg");
+      const progressText = document.getElementById("warga-progress-text");
+      const progressBar = document.getElementById("warga-progress-bar");
+      const fotoBadge = document.getElementById("warga-foto-archive-badge");
+
+      if (!card) return;
+
+      const periodLabel = formatPeriodLabel(bulanPeriode);
+
+      if (sisa > 0) {
+        banner.className = "px-5 py-4 border-b border-emerald-200 bg-emerald-50 text-emerald-900 flex items-start gap-3";
+        iconWrap.innerHTML = '<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i>';
+        headline.textContent = `Masih Tersedia — Anda masih dapat membeli sebanyak ${sisa} pcs di bulan ini.`;
+        sub.textContent = `Periode ${periodLabel} · Maksimal 5 pcs (25 kg) lintas seluruh unit KDKMP.`;
+
+        boxSisaWrap.className = "rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-center";
+        boxSisa.className = "text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1 tabular-nums";
+        boxSisaKg.className = "text-[11px] text-emerald-700 tabular-nums";
+        progressBar.className = "h-full bg-emerald-600 transition-all duration-300 rounded-full";
+      } else {
+        banner.className = "px-5 py-4 border-b border-red-200 bg-red-50 text-red-900 flex items-start gap-3";
+        iconWrap.innerHTML = '<i data-lucide="x-circle" class="w-5 h-5 text-red-600"></i>';
+        headline.textContent = "Kuota Bulan Ini Habis — Batas maksimal 5 pcs per KK telah tercapai.";
+        sub.textContent = `Periode ${periodLabel} · Silakan kembali pada periode bulan berikutnya.`;
+
+        boxSisaWrap.className = "rounded-xl border border-red-200 bg-red-50 p-3 text-center";
+        boxSisa.className = "text-xl sm:text-2xl font-extrabold text-red-700 mt-1 tabular-nums";
+        boxSisaKg.className = "text-[11px] text-red-700 tabular-nums";
+        progressBar.className = "h-full bg-[#C8102E] transition-all duration-300 rounded-full";
+      }
+
+      if (resNoKK) resNoKK.textContent = `KK: ${noKK}`;
+      if (nama) {
+        if (resNama) {
+          resNama.className = "text-base font-bold text-slate-900";
+          resNama.textContent = nama;
+        }
+        if (resRtRw) {
+          resRtRw.textContent = rtRw ? `RT / RW: ${rtRw}` : "RT / RW tercatat di sistem";
+        }
+      } else {
+        if (resNama) {
+          resNama.className = "text-sm font-semibold text-slate-800";
+          resNama.textContent = "Nomor KK belum memiliki riwayat transaksi (Kuota masih penuh 5 pcs)";
+        }
+        if (resRtRw) {
+          resRtRw.textContent = "Bawa Kartu Keluarga asli saat melakukan pembelian di unit KDKMP terdekat.";
+        }
+      }
+
+      if (boxMax) boxMax.textContent = `${maxKuota} Pcs`;
+      if (boxUsed) boxUsed.textContent = `${terpakai} Pcs`;
+      if (boxUsedKg) boxUsedKg.textContent = `${terpakai * 5} kg`;
+      if (boxSisa) boxSisa.textContent = `${sisa} Pcs`;
+      if (boxSisaKg) boxSisaKg.textContent = `${sisa * 5} kg`;
+
+      const pct = Math.min(100, Math.round((terpakai / maxKuota) * 100));
+      if (progressText) progressText.textContent = `${terpakai} / ${maxKuota} pcs`;
+      if (progressBar) progressBar.style.width = `${pct}%`;
+
+      // Status Arsip Foto KK (tanpa tautan file Google Drive ke publik)
+      if (fotoBadge) {
+        if (hasFotoUrl) {
+          fotoBadge.className = "rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs font-semibold text-emerald-900";
+          fotoBadge.innerHTML = `
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="file-check-2" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+              <span>Arsip Foto KK: Tersedia</span>
+            </div>
+            <button
+              type="button"
+              onclick="openWargaPhotoModal()"
+              class="min-h-[40px] px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-100/70 text-emerald-800 border border-emerald-300 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors shadow-2xs shrink-0"
+            >
+              <i data-lucide="image" class="w-3.5 h-3.5 text-emerald-700"></i>
+              <span>Lihat Foto KK untuk Validasi</span>
+            </button>
+          `;
+        } else {
+          fotoBadge.className = "rounded-xl border border-amber-200 bg-amber-50 p-3.5 flex items-center gap-2.5 text-xs font-semibold text-amber-900";
+          fotoBadge.innerHTML = `
+            <i data-lucide="camera-off" class="w-4 h-4 text-amber-600 shrink-0"></i>
+            <span>Arsip Foto KK: Belum Tersedia — Harap bawa fisik KK saat pembelian</span>
+          `;
+        }
+      }
+
+      card.classList.remove("hidden");
+      lucide.createIcons();
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function openWargaPhotoModal() {
+      if (!appState.wargaFotoUrl) {
+        showToast("Arsip foto KK belum tersedia.", "error");
+        return;
+      }
+
+      const modal = document.getElementById("modal-warga-photo");
+      const subtitle = document.getElementById("warga-photo-modal-subtitle");
+      if (subtitle) {
+        subtitle.textContent = appState.wargaPhotoNoKK
+          ? `Nomor KK: ${appState.wargaPhotoNoKK}`
+          : "Verifikasi arsip Kartu Keluarga";
+      }
+
+      if (modal) modal.classList.remove("hidden");
+      lucide.createIcons();
+      loadWargaPhotoPreview();
+    }
+
+    function closeWargaPhotoModal() {
+      appState.wargaPhotoRequestId += 1;
+      const modal = document.getElementById("modal-warga-photo");
+      const img = document.getElementById("warga-photo-preview-img");
+      if (modal) modal.classList.add("hidden");
+      if (img) {
+        img.onload = null;
+        img.onerror = null;
+        img.removeAttribute("src");
+      }
+    }
+
+    async function loadWargaPhotoPreview() {
+      const loadingEl = document.getElementById("warga-photo-loading");
+      const errorEl = document.getElementById("warga-photo-error");
+      const errorMsgEl = document.getElementById("warga-photo-error-msg");
+      const wrapEl = document.getElementById("warga-photo-image-wrap");
+      const imgEl = document.getElementById("warga-photo-preview-img");
+
+      if (!appState.wargaFotoUrl || !imgEl) return;
+
+      const reqId = ++appState.wargaPhotoRequestId;
+
+      if (loadingEl) loadingEl.classList.remove("hidden");
+      if (errorEl) errorEl.classList.add("hidden");
+      if (wrapEl) wrapEl.classList.add("hidden");
+      imgEl.onload = null;
+      imgEl.onerror = null;
+      imgEl.removeAttribute("src");
+
+      try {
+        const endpoint = buildGetUrl({
+          action: "get_image_base64",
+          url: appState.wargaFotoUrl,
+        });
+        const res = await fetch(endpoint, { method: "GET", redirect: "follow" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const rawText = (await res.text()).trim();
+        if (reqId !== appState.wargaPhotoRequestId) return;
+        if (!rawText) throw new Error("Respons foto dari server kosong.");
+
+        let base64Src = "";
+        let mimeType = "image/jpeg";
+
+        if (rawText.startsWith("{")) {
+          const imgResult = JSON.parse(rawText);
+          if (imgResult.status === "error" || imgResult.success === false) {
+            throw new Error(imgResult.message || "Gagal mengambil arsip foto KK.");
+          }
+          base64Src = String(
+            imgResult.base64 ??
+              imgResult.Base64 ??
+              imgResult.dataUrl ??
+              imgResult.data_url ??
+              imgResult.image ??
+              imgResult.foto_base64 ??
+              imgResult.Foto_Base64 ??
+              ""
+          ).trim();
+          const detectedMime = String(
+            imgResult.mimeType ?? imgResult.mime_type ?? imgResult.contentType ?? ""
+          ).trim();
+          if (detectedMime) mimeType = detectedMime;
+        } else if (!rawText.startsWith("<")) {
+          base64Src = rawText;
+        }
+
+        if (!base64Src) {
+          throw new Error("Data gambar arsip KK tidak ditemukan.");
+        }
+
+        if (!/^data:image\//i.test(base64Src)) {
+          base64Src = `data:${mimeType};base64,${base64Src.replace(/\s+/g, "")}`;
+        }
+
+        if (reqId !== appState.wargaPhotoRequestId) return;
+
+        imgEl.onload = () => {
+          if (reqId !== appState.wargaPhotoRequestId) return;
+          if (loadingEl) loadingEl.classList.add("hidden");
+          if (errorEl) errorEl.classList.add("hidden");
+          if (wrapEl) wrapEl.classList.remove("hidden");
+        };
+        imgEl.onerror = () => {
+          if (reqId !== appState.wargaPhotoRequestId) return;
+          if (loadingEl) loadingEl.classList.add("hidden");
+          if (wrapEl) wrapEl.classList.add("hidden");
+          if (errorMsgEl) errorMsgEl.textContent = "Format gambar arsip KK tidak valid atau gagal ditampilkan.";
+          if (errorEl) errorEl.classList.remove("hidden");
+        };
+        imgEl.src = base64Src;
+      } catch (err) {
+        if (reqId !== appState.wargaPhotoRequestId) return;
+        if (loadingEl) loadingEl.classList.add("hidden");
+        if (wrapEl) wrapEl.classList.add("hidden");
+        if (errorMsgEl) {
+          errorMsgEl.textContent = `Gagal memuat foto KK: ${err?.message || "Periksa koneksi internet Anda."}`;
+        }
+        if (errorEl) errorEl.classList.remove("hidden");
+        lucide.createIcons();
+      }
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        const wargaPhotoModal = document.getElementById("modal-warga-photo");
+        if (wargaPhotoModal && !wargaPhotoModal.classList.contains("hidden")) {
+          closeWargaPhotoModal();
+        }
+      }
+    });
+
     function showAuthView(preselectCode = "") {
       document.getElementById("auth-screen").classList.remove("hidden");
       document.getElementById("dashboard-screen").classList.add("hidden");
@@ -1757,6 +2902,9 @@
       document.getElementById("btn-share-link").classList.add("hidden");
       document.getElementById("btn-share-link").classList.remove("inline-flex");
 
+      // Jika tautan membawa ?kdkmp=KODE, buka langsung mode Login Petugas KDKMP
+      const defaultMode = preselectCode ? "officer" : "warga";
+      switchLandingMode(defaultMode);
       switchAuthTab("login");
       loadActiveKdkmpList(false, preselectCode);
     }
@@ -3148,15 +4296,18 @@
       const histBtn = document.getElementById("tab-btn-history");
       const recapBtn = document.getElementById("tab-btn-recap");
       const filterBar = document.getElementById("recap-filter-bar");
+      const histHint = document.getElementById("history-filter-hint");
 
       if (tab === "history") {
         histBtn.className = "px-3.5 min-h-[40px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 bg-white text-slate-900 shadow-xs";
         recapBtn.className = "px-3.5 min-h-[40px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 text-slate-600 hover:text-slate-900";
-        filterBar.classList.add("hidden");
+        if (filterBar) filterBar.classList.add("hidden");
+        if (histHint) histHint.classList.remove("hidden");
       } else {
         recapBtn.className = "px-3.5 min-h-[40px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 bg-white text-slate-900 shadow-xs";
         histBtn.className = "px-3.5 min-h-[40px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 text-slate-600 hover:text-slate-900";
-        filterBar.classList.remove("hidden");
+        if (filterBar) filterBar.classList.remove("hidden");
+        if (histHint) histHint.classList.add("hidden");
       }
       renderDataView();
     }
@@ -3174,6 +4325,23 @@
     }
 
     function handleSearchInput() {
+      const searchEl = document.getElementById("search-input");
+      const clearBtn = document.getElementById("btn-clear-search");
+      if (clearBtn) {
+        clearBtn.classList.toggle("hidden", !(searchEl && searchEl.value.length > 0));
+      }
+      appState.currentPage = 1;
+      renderDataView();
+    }
+
+    function clearOfficerSearch() {
+      const searchEl = document.getElementById("search-input");
+      const clearBtn = document.getElementById("btn-clear-search");
+      if (searchEl) {
+        searchEl.value = "";
+        searchEl.focus();
+      }
+      if (clearBtn) clearBtn.classList.add("hidden");
       appState.currentPage = 1;
       renderDataView();
     }
@@ -3294,9 +4462,16 @@
     function renderDataView() {
       if (appState.isLoadingTx) return;
 
-      const query = (document.getElementById("search-input").value || "").toLowerCase().trim();
+      const rawQuery = (document.getElementById("search-input")?.value || "").trim();
+      const query = rawQuery.toLowerCase();
+      const clearBtn = document.getElementById("btn-clear-search");
+      if (clearBtn) clearBtn.classList.toggle("hidden", rawQuery.length === 0);
+
       const periodTx = getPeriodTransactions();
       const emptyEl = document.getElementById("data-empty");
+      const emptyTitle = document.getElementById("data-empty-title");
+      const emptyDesc = document.getElementById("data-empty-desc");
+      const emptyResetBtn = document.getElementById("btn-reset-empty-search");
       const mobileList = document.getElementById("mobile-data-list");
       const tableHead = document.getElementById("desktop-table-head");
       const tableBody = document.getElementById("desktop-table-body");
@@ -3307,6 +4482,7 @@
             if (!query) return true;
             return (
               tx.noKK.toLowerCase().includes(query) ||
+              (tx.rawNoKK || "").toLowerCase().includes(query) ||
               tx.nama.toLowerCase().includes(query) ||
               tx.rtRw.toLowerCase().includes(query)
             );
@@ -3318,10 +4494,19 @@
             return new Date(b.timestamp || 0) - new Date(a.timestamp || 0);
           });
 
-        document.getElementById("data-count-label").textContent = `${filtered.length} Transaksi`;
+        document.getElementById("data-count-label").textContent = `Menampilkan ${filtered.length} dari ${periodTx.length} data`;
 
         if (filtered.length === 0) {
           emptyEl.classList.remove("hidden");
+          if (periodTx.length > 0 && query) {
+            if (emptyTitle) emptyTitle.textContent = "Tidak ada data yang cocok";
+            if (emptyDesc) emptyDesc.textContent = `Tidak ditemukan transaksi untuk pencarian "${rawQuery}".`;
+            if (emptyResetBtn) emptyResetBtn.classList.remove("hidden");
+          } else {
+            if (emptyTitle) emptyTitle.textContent = "Belum ada data distribusi";
+            if (emptyDesc) emptyDesc.textContent = "Catat transaksi penjualan Beras SPHP pertama untuk unit dan periode ini menggunakan formulir di sebelah kiri.";
+            if (emptyResetBtn) emptyResetBtn.classList.add("hidden");
+          }
           mobileList.innerHTML = "";
           tableHead.innerHTML = "";
           tableBody.innerHTML = "";
@@ -3469,7 +4654,15 @@
         renderPaginationBar(totalItems, totalPages, startIdx, endIdx, "transaksi");
         lucide.createIcons();
       } else {
-        let recap = buildRecapPerKK(periodTx).filter((r) => {
+        const allRecap = buildRecapPerKK(periodTx);
+        let statusRecap = allRecap;
+        if (appState.recapFilter === "available") {
+          statusRecap = allRecap.filter((r) => r.sisa > 0);
+        } else if (appState.recapFilter === "exhausted") {
+          statusRecap = allRecap.filter((r) => r.sisa === 0);
+        }
+
+        const recap = statusRecap.filter((r) => {
           if (!query) return true;
           return (
             r.noKK.toLowerCase().includes(query) ||
@@ -3478,16 +4671,19 @@
           );
         });
 
-        if (appState.recapFilter === "available") {
-          recap = recap.filter((r) => r.sisa > 0);
-        } else if (appState.recapFilter === "exhausted") {
-          recap = recap.filter((r) => r.sisa === 0);
-        }
-
-        document.getElementById("data-count-label").textContent = `${recap.length} KK`;
+        document.getElementById("data-count-label").textContent = `Menampilkan ${recap.length} dari ${statusRecap.length} data`;
 
         if (recap.length === 0) {
           emptyEl.classList.remove("hidden");
+          if (statusRecap.length > 0 && query) {
+            if (emptyTitle) emptyTitle.textContent = "Tidak ada data yang cocok";
+            if (emptyDesc) emptyDesc.textContent = `Tidak ditemukan data KK untuk pencarian "${rawQuery}".`;
+            if (emptyResetBtn) emptyResetBtn.classList.remove("hidden");
+          } else {
+            if (emptyTitle) emptyTitle.textContent = "Belum ada data distribusi";
+            if (emptyDesc) emptyDesc.textContent = "Belum ada data KK yang sesuai dengan periode atau filter status yang dipilih.";
+            if (emptyResetBtn) emptyResetBtn.classList.add("hidden");
+          }
           mobileList.innerHTML = "";
           tableHead.innerHTML = "";
           tableBody.innerHTML = "";
@@ -4663,7 +5859,9 @@
     // =========================================================================
     // 10. PEMINDAI KAMERA OCR NOMOR KK (TESSERACT.JS v5)
     // =========================================================================
-    async function openScannerModal() {
+    async function openScannerModal(target = "officer") {
+      appState.ocrTarget = target === "warga" ? "warga" : "officer";
+
       const modal = document.getElementById("modal-scanner");
       const video = document.getElementById("ocr-video");
       const canvas = document.getElementById("ocr-canvas");
@@ -4671,7 +5869,11 @@
       const fallback = document.getElementById("ocr-camera-fallback");
       const resultBox = document.getElementById("ocr-result-box");
       const progressWrap = document.getElementById("ocr-progress-wrap");
+      const autoSaveModalLabel = document.getElementById("chk-modal-auto-save-ocr")?.closest("label");
 
+      if (autoSaveModalLabel) {
+        autoSaveModalLabel.classList.toggle("hidden", appState.ocrTarget === "warga");
+      }
       setAutoSaveOcrPhoto(appState.autoSaveOcrPhoto);
 
       modal.classList.remove("hidden");
@@ -4707,7 +5909,7 @@
         viewfinder.classList.add("hidden");
         document.getElementById("btn-capture-ocr").disabled = true;
         document.getElementById("ocr-camera-error-msg").textContent =
-          `Kamera tidak tersedia (${err.message}). Silakan gunakan tombol Unggah Foto KK.`;
+          `Kamera tidak tersedia (${err.message}). Silakan gunakan tombol Pilih dari Galeri / File.`;
       }
     }
 
@@ -4743,7 +5945,7 @@
       canvas.height = compressed.height;
       canvas.getContext("2d").drawImage(video, 0, 0, compressed.width, compressed.height);
 
-      if (appState.autoSaveOcrPhoto) {
+      if (appState.ocrTarget !== "warga" && appState.autoSaveOcrPhoto) {
         appState.kkPhoto = {
           ...compressed,
           source: "Hasil Kamera Scan KK OCR",
@@ -4788,7 +5990,7 @@
               canvas.height = compressed.height;
               canvas.getContext("2d").drawImage(compressedImg, 0, 0, compressed.width, compressed.height);
 
-              if (appState.autoSaveOcrPhoto) {
+              if (appState.ocrTarget !== "warga" && appState.autoSaveOcrPhoto) {
                 appState.kkPhoto = {
                   ...compressed,
                   source: file.name ? `OCR · ${file.name}` : "Hasil Scan KK OCR",
@@ -4900,7 +6102,7 @@
           candidatesEl.innerHTML = `
             <button
               type="button"
-              onclick="openScannerModal()"
+              onclick="openScannerModal(appState.ocrTarget)"
               class="px-3.5 min-h-[38px] rounded-lg bg-slate-900 text-white text-xs font-semibold"
             >
               Aktifkan Kamera Ulang
@@ -4918,6 +6120,19 @@
     }
 
     function applyScannedKK(kkNumber) {
+      if (appState.ocrTarget === "warga") {
+        if (appState.wargaSearchMethod !== "nokk") {
+          switchWargaSearchMethod("nokk");
+        }
+        const input = document.getElementById("warga-input-no-kk");
+        if (input) {
+          input.value = kkNumber;
+          handleWargaNoKKInput(input);
+        }
+        handleWargaQuotaCheck();
+        return;
+      }
+
       const input = document.getElementById("input-no-kk");
       input.value = kkNumber;
       document.getElementById("kk-digit-counter").textContent = `${kkNumber.length}/16 digit`;
